@@ -1,1 +1,9 @@
-/* You can add global styles to this file, and also import other style files */
+// Global style entry point. Order matters: the theme defines the tokens that
+// the Material bridge and the base layer both consume.
+
+@use '@fontsource-variable/inter/index.css' as inter;
+@use '@fontsource-variable/space-grotesk/index.css' as space-grotesk;
+
+@use './styles/theme';
+@use './styles/material-bridge';
+@use './styles/base';

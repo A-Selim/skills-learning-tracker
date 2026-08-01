@@ -43,5 +43,14 @@ __screenshots__/
 .DS_Store
 Thumbs.db
 
+# End-to-end tests
+/test-results
+/playwright-report
+/blob-report
+/playwright/.cache
+
 # Requirements
 /requirements
+
+# Personal working notes
+/notes
