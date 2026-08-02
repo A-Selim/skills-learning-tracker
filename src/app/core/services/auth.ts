@@ -92,8 +92,13 @@ export class Auth {
     const account = this.findAccountByEmail(normalizedEmail);
     if (!account) throw new Error('No account found with this email.');
 
-    const updated: Account = { ...account, passwordHash: await hashPassword(newPassword, account.salt) };
-    this.writeAccounts(this.readAccounts().map((existing) => (existing.id === account.id ? updated : existing)));
+    const updated: Account = {
+      ...account,
+      passwordHash: await hashPassword(newPassword, account.salt),
+    };
+    this.writeAccounts(
+      this.readAccounts().map((existing) => (existing.id === account.id ? updated : existing)),
+    );
   }
 
   private activateAccount(account: Account): void {

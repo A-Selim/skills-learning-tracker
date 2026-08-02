@@ -61,7 +61,9 @@ describe('SignIn', () => {
       'hunter22',
     );
     fixture.detectChanges();
-    fixture.nativeElement.querySelector('form').dispatchEvent(new Event('submit', { cancelable: true }));
+    fixture.nativeElement
+      .querySelector('form')
+      .dispatchEvent(new Event('submit', { cancelable: true }));
 
     await vi.waitFor(() => expect(navigateSpy).toHaveBeenCalledWith('/app/dashboard'));
   });
@@ -87,7 +89,9 @@ describe('SignIn', () => {
       'hunter22',
     );
     fixture.detectChanges();
-    fixture.nativeElement.querySelector('form').dispatchEvent(new Event('submit', { cancelable: true }));
+    fixture.nativeElement
+      .querySelector('form')
+      .dispatchEvent(new Event('submit', { cancelable: true }));
 
     await vi.waitFor(() => expect(navigateSpy).toHaveBeenCalledWith('/app/skills/abc-123'));
   });
@@ -109,7 +113,9 @@ describe('SignIn', () => {
       'incorrect',
     );
     fixture.detectChanges();
-    fixture.nativeElement.querySelector('form').dispatchEvent(new Event('submit', { cancelable: true }));
+    fixture.nativeElement
+      .querySelector('form')
+      .dispatchEvent(new Event('submit', { cancelable: true }));
 
     await vi.waitFor(() => {
       fixture.detectChanges();

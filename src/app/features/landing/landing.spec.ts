@@ -23,9 +23,7 @@ describe('Landing', () => {
 
     expect(text).toContain('SkillTrack');
     expect(fixture.nativeElement.querySelector('a[href="/sign-up"]')).toBeTruthy();
-    expect(
-      fixture.nativeElement.querySelector('button[data-testid="try-as-guest"]'),
-    ).toBeTruthy();
+    expect(fixture.nativeElement.querySelector('button[data-testid="try-as-guest"]')).toBeTruthy();
   });
 
   it('entering guest mode seeds data and navigates to the dashboard', async () => {

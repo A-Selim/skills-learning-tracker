@@ -25,7 +25,7 @@ describe('Topbar', () => {
     const fixture = TestBed.createComponent(Topbar);
     fixture.detectChanges();
 
-    expect((fixture.nativeElement.textContent as string)).toContain('SkillTrack');
+    expect(fixture.nativeElement.textContent as string).toContain('SkillTrack');
     expect(fixture.nativeElement.querySelector('nav')).toBeTruthy();
   });
 
