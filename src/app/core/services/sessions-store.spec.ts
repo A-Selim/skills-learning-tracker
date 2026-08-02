@@ -311,4 +311,13 @@ describe('SessionsStore', () => {
 
     expect(store.sessions()).toEqual(seeded);
   });
+
+  it('flush() writes the current signal to storage synchronously, without waiting for the persist effect', () => {
+    const store = TestBed.inject(SessionsStore);
+    store.add({ skillId: 'skill-1', durationMinutes: 30, date: d('2026-03-15'), notes: null });
+
+    store.flush();
+
+    expect(adapter.read<unknown[]>('sessions')).toHaveLength(1);
+  });
 });

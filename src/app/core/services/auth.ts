@@ -108,8 +108,18 @@ export class Auth {
     this.switchStorage(new LocalStorageAdapter(account.id));
   }
 
-  /** Points STORAGE_ADAPTER at a new backing adapter, then reloads the stores from it. */
+  /**
+   * Points STORAGE_ADAPTER at a new backing adapter, then reloads the stores from it.
+   * Flushes each store to the *outgoing* adapter first — the stores' own persist
+   * `effect()`s would do this eventually, but not necessarily before the `setActive`
+   * below runs, and a zoneless app gives no guarantee those effects flush between two
+   * synchronous calls. Without an explicit flush here, an in-flight mutation (e.g. a
+   * skill just added) could still be pending when the adapter swaps, and land in the
+   * next account's storage instead of the one it was meant for.
+   */
   private switchStorage(adapter: MemoryAdapter | LocalStorageAdapter): void {
+    this.skillsStore.flush();
+    this.sessionsStore.flush();
     this.delegatingAdapter.setActive(adapter);
     this.skillsStore.reload();
     this.sessionsStore.reload();

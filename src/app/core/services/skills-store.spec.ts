@@ -256,4 +256,13 @@ describe('SkillsStore', () => {
 
     expect(store.skills()).toEqual(seeded);
   });
+
+  it('flush() writes the current signal to storage synchronously, without waiting for the persist effect', () => {
+    const store = TestBed.inject(SkillsStore);
+    store.add({ name: 'Spanish', color: '#059669', goal: null });
+
+    store.flush();
+
+    expect(adapter.read<unknown[]>('skills')).toHaveLength(1);
+  });
 });

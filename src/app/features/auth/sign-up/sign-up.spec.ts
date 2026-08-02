@@ -44,6 +44,27 @@ describe('SignUp', () => {
     expect((fixture.nativeElement.textContent as string).toLowerCase()).toContain('required');
   });
 
+  it('wires the email input to its error via aria-describedby', () => {
+    const fixture = TestBed.createComponent(SignUp);
+    fixture.detectChanges();
+
+    const emailInput = fixture.nativeElement.querySelector(
+      'input[type="email"]',
+    ) as HTMLInputElement;
+    const form = fixture.nativeElement.querySelector('form') as HTMLFormElement;
+    form.dispatchEvent(new Event('submit', { cancelable: true }));
+    fixture.detectChanges();
+
+    const describedBy = emailInput.getAttribute('aria-describedby');
+    expect(describedBy).toBeTruthy();
+    const describedByIds = (describedBy as string).split(' ');
+    const referencedText = describedByIds
+      .map((id) => fixture.nativeElement.querySelector(`#${id}`)?.textContent ?? '')
+      .join(' ')
+      .toLowerCase();
+    expect(referencedText).toContain('required');
+  });
+
   it('signs up and navigates to the dashboard on success', async () => {
     const router = TestBed.inject(Router);
     const navigateSpy = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);

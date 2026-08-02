@@ -164,8 +164,11 @@ describe('Auth', () => {
       const skillsStore = TestBed.inject(SkillsStore);
 
       await auth.signUp('account-a@example.com', 'password-a');
+      // No TestBed.tick() here: the persist effect has not necessarily flushed to
+      // account A's storage yet. If Auth.signOut() didn't flush before swapping the
+      // active adapter, this mutation could silently land in account B's storage
+      // instead — see Auth.switchStorage.
       skillsStore.add({ name: 'Spanish', color: '#059669', goal: null });
-      TestBed.tick();
       auth.signOut();
 
       await auth.signUp('account-b@example.com', 'password-b');

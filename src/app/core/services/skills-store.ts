@@ -53,6 +53,19 @@ export class SkillsStore {
     this._skills.set(skills);
   }
 
+  /**
+   * Synchronously writes the current in-memory signal to whatever adapter is currently
+   * active. The persist `effect()` above does the same thing, but only once Angular's
+   * change-detection scheduler gets around to flushing it — which, for a zoneless app, is
+   * not guaranteed to happen before the next synchronous call. `Auth` calls this right
+   * before swapping `STORAGE_ADAPTER`'s active backend, so an in-flight mutation is
+   * guaranteed to land in the outgoing account's storage rather than racing the swap and
+   * silently writing into the next account's.
+   */
+  flush(): void {
+    this.storage.write(STORAGE_KEY, this._skills());
+  }
+
   private readWithFallback(): readonly Skill[] {
     try {
       const value = this.storage.read<readonly Skill[]>(STORAGE_KEY);
