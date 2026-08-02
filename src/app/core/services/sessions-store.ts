@@ -17,8 +17,12 @@ function loadInitialSessions(read: <T>(key: string) => T | null): readonly Sessi
 export class SessionsStore {
   private readonly storage = inject(STORAGE_ADAPTER);
 
+  // Content-based equality: a multi-tab reconcile that reads back identical data must not
+  // mark the signal dirty, or the persist effect below would write it straight back out,
+  // firing another 'storage' event in the other tab and looping indefinitely.
   private readonly _sessions = signal<readonly Session[]>(
     loadInitialSessions(this.storage.read.bind(this.storage)),
+    { equal: (a, b) => JSON.stringify(a) === JSON.stringify(b) },
   );
 
   readonly sessions: Signal<readonly Session[]> = computed(() =>

@@ -19,8 +19,12 @@ export class SkillsStore {
   private readonly storage = inject(STORAGE_ADAPTER);
   private readonly sessionsStore = inject(SessionsStore);
 
+  // Content-based equality: a multi-tab reconcile that reads back identical data must not
+  // mark the signal dirty, or the persist effect below would write it straight back out,
+  // firing another 'storage' event in the other tab and looping indefinitely.
   private readonly _skills = signal<readonly Skill[]>(
     loadInitialSkills(this.storage.read.bind(this.storage)),
+    { equal: (a, b) => JSON.stringify(a) === JSON.stringify(b) },
   );
 
   readonly skills: Signal<readonly Skill[]> = this._skills.asReadonly();

@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { SessionsStore } from './sessions-store';
 import { STORAGE_ADAPTER } from '../storage/storage-adapter';
 import { MemoryAdapter } from '../storage/memory-adapter';
@@ -166,6 +166,18 @@ describe('SessionsStore', () => {
 
     // Should not throw even though the previous store's injector was destroyed.
     expect(() => window.dispatchEvent(new StorageEvent('storage'))).not.toThrow();
+  });
+
+  it('does not write back to storage when reconciling identical data (no ping-pong loop)', () => {
+    const store = TestBed.inject(SessionsStore);
+    store.add({ skillId: 'skill-1', durationMinutes: 30, date: d('2026-03-15'), notes: null });
+    TestBed.tick();
+
+    const writeSpy = vi.spyOn(adapter, 'write');
+    window.dispatchEvent(new StorageEvent('storage'));
+    TestBed.tick();
+
+    expect(writeSpy).not.toHaveBeenCalled();
   });
 
   it('falls back to an empty list when storage read returns something unparseable', () => {

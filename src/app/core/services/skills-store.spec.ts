@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { SkillsStore } from './skills-store';
 import { SessionsStore } from './sessions-store';
 import { STORAGE_ADAPTER } from '../storage/storage-adapter';
@@ -108,6 +108,18 @@ describe('SkillsStore', () => {
     TestBed.resetTestingModule();
 
     expect(() => window.dispatchEvent(new StorageEvent('storage'))).not.toThrow();
+  });
+
+  it('does not write back to storage when reconciling identical data (no ping-pong loop)', () => {
+    const store = TestBed.inject(SkillsStore);
+    store.add({ name: 'Spanish', color: '#059669', goal: null });
+    TestBed.tick();
+
+    const writeSpy = vi.spyOn(adapter, 'write');
+    window.dispatchEvent(new StorageEvent('storage'));
+    TestBed.tick();
+
+    expect(writeSpy).not.toHaveBeenCalled();
   });
 
   it('persists mutations to the storage adapter', () => {
