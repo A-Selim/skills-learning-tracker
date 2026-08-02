@@ -1,0 +1,42 @@
+// Points Angular Material's Material 3 system tokens at the project theme, so
+// Material controls and hand-built components read as one design system.
+//
+// `mat.theme()` emits `--mat-sys-*` variables built with CSS `light-dark()`,
+// which resolves against `color-scheme` — that is set per mode in `_theme.scss`.
+
+@use '@angular/material' as mat;
+
+html {
+  @include mat.theme(
+    (
+      color: (
+        primary: mat.$green-palette,
+        tertiary: mat.$orange-palette,
+      ),
+      typography: (
+        plain-family: var(--font-body),
+        brand-family: var(--font-heading),
+      ),
+      density: 0,
+    )
+  );
+
+  @include mat.theme-overrides(
+    (
+      primary: var(--color-accent),
+      on-primary: #ffffff,
+      surface: var(--color-surface),
+      surface-container: var(--color-bg-secondary),
+      surface-container-high: var(--color-bg-tertiary),
+      background: var(--color-bg-primary),
+      on-background: var(--color-text-primary),
+      on-surface: var(--color-text-primary),
+      on-surface-variant: var(--color-text-secondary),
+      outline: var(--color-border),
+      outline-variant: var(--color-border-subtle),
+      error: var(--color-error),
+      corner-medium: var(--radius-md),
+      corner-large: var(--radius-lg),
+    )
+  );
+}
