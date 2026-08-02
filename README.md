@@ -63,6 +63,21 @@ but the covered span stays the same width. Because of that, the heatmap's defaul
 range is set to the last ~18 weeks rather than 12 months when the dashboard lands, so the
 guest dashboard reads as dense rather than mostly empty.
 
+## Authentication
+
+Authentication is **simulated entirely client-side** — there is no backend. Accounts
+(email, salted-and-hashed password, id, timestamps) live in `localStorage`, and
+passwords are hashed with `crypto.subtle.digest('SHA-256', salt + password)` before
+they're ever written to disk — plaintext passwords are never stored. This is enough to
+demonstrate sign-up, sign-in, sign-out, password reset, and per-account data isolation,
+but it is **not a security boundary**: anyone with access to the browser's storage can
+read or forge accounts. Do not reuse this pattern, or a real password, in a production
+system.
+
+Guest mode bypasses accounts entirely — `enterGuestMode()` seeds an in-memory adapter
+with the sample dataset, so guest data never touches `localStorage` and vanishes on
+reload.
+
 ## Additional Resources
 
 For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
