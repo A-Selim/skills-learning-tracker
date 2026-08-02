@@ -41,7 +41,10 @@ export class SkillsStore {
 
   private readWithFallback(): readonly Skill[] {
     try {
-      return this.storage.read<readonly Skill[]>(STORAGE_KEY) ?? [];
+      const value = this.storage.read<readonly Skill[]>(STORAGE_KEY);
+      if (value === null) return [];
+      if (!Array.isArray(value)) throw new Error('Stored skills value is not an array');
+      return value;
     } catch (error) {
       if (!this.hasLoggedCorruption) {
         this.hasLoggedCorruption = true;

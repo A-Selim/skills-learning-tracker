@@ -135,10 +135,18 @@ describe('SkillsStore', () => {
   });
 
   it('stops listening for storage events once destroyed', () => {
+    const addEventListenerSpy = vi.spyOn(window, 'addEventListener');
+    const removeEventListenerSpy = vi.spyOn(window, 'removeEventListener');
     TestBed.inject(SkillsStore);
+    const [, registeredHandler] = addEventListenerSpy.mock.calls.find(
+      ([eventName]) => eventName === 'storage',
+    ) as [string, EventListener];
+
     TestBed.resetTestingModule();
 
-    expect(() => window.dispatchEvent(new StorageEvent('storage'))).not.toThrow();
+    expect(removeEventListenerSpy).toHaveBeenCalledWith('storage', registeredHandler);
+    addEventListenerSpy.mockRestore();
+    removeEventListenerSpy.mockRestore();
   });
 
   it('does not write back to storage when reconciling identical data (no ping-pong loop)', () => {
@@ -160,6 +168,16 @@ describe('SkillsStore', () => {
     TestBed.tick();
 
     expect(adapter.read<unknown[]>('skills')).toHaveLength(1);
+  });
+
+  it('falls back to an empty list when storage holds parseable but non-array data', () => {
+    // Realistic corruption path: LocalStorageAdapter.read() never throws — it swallows
+    // JSON.parse errors internally — but it can still return a successfully parsed value
+    // that isn't an array (e.g. an object literal was stored under this key).
+    adapter.write('skills', { a: 1 } as unknown as readonly unknown[]);
+
+    const store = TestBed.inject(SkillsStore);
+    expect(store.skills()).toEqual([]);
   });
 
   it('reads persisted skills from storage on construction', () => {

@@ -1,7 +1,7 @@
 import sampleData from './sample-skills.json';
 import type { Skill } from '../models/skill';
 import type { Session } from '../models/session';
-import { addDays, diffInDays, parseLocalDate } from '../utils/local-date';
+import { addDays, diffInDays, parseLocalDate, toLocalDate } from '../utils/local-date';
 import type { LocalDate } from '../utils/local-date';
 
 interface SeedSkill {
@@ -36,9 +36,18 @@ function requireLocalDate(value: string): LocalDate {
   return parsed;
 }
 
-function shiftIsoTimestamp(iso: string, offsetDays: number): string {
-  const MS_PER_DAY = 86_400_000;
-  return new Date(new Date(iso).getTime() + offsetDays * MS_PER_DAY).toISOString();
+// Shifts an ISO timestamp by whole calendar days, preserving its local time-of-day, by
+// routing the date component through addDays rather than adding raw milliseconds — ms
+// arithmetic can land on the wrong local calendar day across a DST transition.
+// Exported only for direct unit testing of the DST-safety property; not part of the
+// module's public surface for consumers.
+export function shiftIsoTimestamp(iso: string, offsetDays: number): string {
+  const original = new Date(iso);
+  const shiftedDate = addDays(toLocalDate(original), offsetDays);
+  const [year, month, day] = shiftedDate.split('-').map(Number);
+  const shifted = new Date(original);
+  shifted.setFullYear(year, month - 1, day);
+  return shifted.toISOString();
 }
 
 export function loadSeedData(today: LocalDate): { skills: Skill[]; sessions: Session[] } {

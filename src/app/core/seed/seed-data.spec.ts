@@ -1,8 +1,13 @@
-import { describe, expect, it } from 'vitest';
-import { loadSeedData } from './seed-data';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { loadSeedData, shiftIsoTimestamp } from './seed-data';
 import { calculateStreak } from '../utils/streaks';
-import { diffInDays, parseLocalDate } from '../utils/local-date';
+import { diffInDays, parseLocalDate, toLocalDate } from '../utils/local-date';
 import type { LocalDate } from '../utils/local-date';
+
+// Vitest runs in Node (via jsdom), where `process.env.TZ` controls the runtime's local
+// timezone for `Date`. `@types/node` isn't part of this project's tsconfig, so declare
+// just the slice used here rather than pulling in the full Node ambient types.
+declare const process: { env: { TZ?: string } };
 
 function localDate(value: string): LocalDate {
   const parsed = parseLocalDate(value);
@@ -62,6 +67,33 @@ describe('loadSeedData', () => {
 
     expect(streakFor('AI Engineering').current).toBe(1);
     expect(streakFor('AI Engineering').status).toBe('active');
+  });
+
+  describe('shiftIsoTimestamp DST safety', () => {
+    const originalTz = process.env.TZ;
+
+    beforeEach(() => {
+      // Force a zone that actually observes DST so the assertion is deterministic
+      // regardless of which timezone the test runner's host happens to be in.
+      process.env.TZ = 'America/New_York';
+    });
+
+    afterEach(() => {
+      process.env.TZ = originalTz;
+    });
+
+    it('keeps the local calendar day anchored to the shifted date across a spring-forward transition', () => {
+      // 2026-03-01T23:30 America/New_York (EST, UTC-5) shifted forward 10 days lands
+      // after the 2026-03-08 spring-forward transition. Naive ms arithmetic reinterprets
+      // the instant under the new UTC-4 offset and drifts the local wall-clock time past
+      // midnight onto 2026-03-12, one day later than addDays-based date math gives.
+      const iso = '2026-03-02T04:30:00.000Z'; // 2026-03-01T23:30 local (EST)
+      const offsetDays = 10;
+
+      const shifted = shiftIsoTimestamp(iso, offsetDays);
+
+      expect(toLocalDate(new Date(shifted))).toBe('2026-03-11');
+    });
   });
 
   it('leaves data unshifted when "today" matches the dataset\'s newest session date', () => {

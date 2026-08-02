@@ -45,7 +45,10 @@ export class SessionsStore {
 
   private readWithFallback(): readonly Session[] {
     try {
-      return this.storage.read<readonly Session[]>(STORAGE_KEY) ?? [];
+      const value = this.storage.read<readonly Session[]>(STORAGE_KEY);
+      if (value === null) return [];
+      if (!Array.isArray(value)) throw new Error('Stored sessions value is not an array');
+      return value;
     } catch (error) {
       if (!this.hasLoggedCorruption) {
         this.hasLoggedCorruption = true;

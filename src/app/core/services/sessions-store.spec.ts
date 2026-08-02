@@ -194,11 +194,18 @@ describe('SessionsStore', () => {
   });
 
   it('stops listening for storage events once destroyed', () => {
+    const addEventListenerSpy = vi.spyOn(window, 'addEventListener');
+    const removeEventListenerSpy = vi.spyOn(window, 'removeEventListener');
     TestBed.inject(SessionsStore);
+    const [, registeredHandler] = addEventListenerSpy.mock.calls.find(
+      ([eventName]) => eventName === 'storage',
+    ) as [string, EventListener];
+
     TestBed.resetTestingModule();
 
-    // Should not throw even though the previous store's injector was destroyed.
-    expect(() => window.dispatchEvent(new StorageEvent('storage'))).not.toThrow();
+    expect(removeEventListenerSpy).toHaveBeenCalledWith('storage', registeredHandler);
+    addEventListenerSpy.mockRestore();
+    removeEventListenerSpy.mockRestore();
   });
 
   it('does not write back to storage when reconciling identical data (no ping-pong loop)', () => {
@@ -213,9 +220,8 @@ describe('SessionsStore', () => {
     expect(writeSpy).not.toHaveBeenCalled();
   });
 
-  it('falls back to an empty list when storage read returns something unparseable', () => {
+  it('falls back to an empty list when the storage adapter throws on read (defensive path)', () => {
     const badAdapter: MemoryAdapter = new MemoryAdapter();
-    // Simulate corrupt shape rather than valid array
     (badAdapter as unknown as { read: (key: string) => unknown }).read = () => {
       throw new Error('corrupt');
     };
@@ -223,6 +229,16 @@ describe('SessionsStore', () => {
     TestBed.configureTestingModule({
       providers: [{ provide: STORAGE_ADAPTER, useValue: badAdapter }],
     });
+
+    const store = TestBed.inject(SessionsStore);
+    expect(store.sessions()).toEqual([]);
+  });
+
+  it('falls back to an empty list when storage holds parseable but non-array data', () => {
+    // This is the realistic corruption path: LocalStorageAdapter.read() never throws — it
+    // swallows JSON.parse errors internally — but it can still successfully return a
+    // parsed value that isn't an array (e.g. an object literal was stored under this key).
+    adapter.write('sessions', { a: 1 } as unknown as readonly unknown[]);
 
     const store = TestBed.inject(SessionsStore);
     expect(store.sessions()).toEqual([]);
