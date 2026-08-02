@@ -19,9 +19,15 @@
   @include focus-ring;
 }
 
+// Mobile keeps the top bar to a single row — patterns.md warns against a heavy nav on
+// small screens, and the dashboard/session links are one tap away regardless.
 nav {
-  display: flex;
+  display: none;
   gap: var(--space-4);
+
+  @include from($bp-cards-2col) {
+    display: flex;
+  }
 
   a {
     color: var(--color-text-secondary);
