@@ -1,0 +1,68 @@
+import { Injectable, Signal, computed, effect, inject, signal } from '@angular/core';
+import { STORAGE_ADAPTER } from '../storage/storage-adapter';
+import type { Session, SessionInput } from '../models/session';
+
+const STORAGE_KEY = 'sessions';
+
+function loadInitialSessions(read: <T>(key: string) => T | null): readonly Session[] {
+  try {
+    return read<readonly Session[]>(STORAGE_KEY) ?? [];
+  } catch (error) {
+    console.error('Failed to load sessions from storage, falling back to empty', error);
+    return [];
+  }
+}
+
+@Injectable({ providedIn: 'root' })
+export class SessionsStore {
+  private readonly storage = inject(STORAGE_ADAPTER);
+
+  private readonly _sessions = signal<readonly Session[]>(
+    loadInitialSessions(this.storage.read.bind(this.storage)),
+  );
+
+  readonly sessions: Signal<readonly Session[]> = computed(() =>
+    [...this._sessions()].sort((a, b) => b.date.localeCompare(a.date)),
+  );
+
+  constructor() {
+    effect(() => {
+      this.storage.write(STORAGE_KEY, this._sessions());
+    });
+
+    if (typeof window !== 'undefined') {
+      window.addEventListener('storage', () => {
+        this._sessions.set(this.storage.read<readonly Session[]>(STORAGE_KEY) ?? []);
+      });
+    }
+  }
+
+  add(input: SessionInput): Session {
+    const now = new Date().toISOString();
+    const session: Session = { ...input, id: crypto.randomUUID(), createdAt: now, updatedAt: now };
+    this._sessions.update((sessions) => [...sessions, session]);
+    return session;
+  }
+
+  update(id: string, changes: Partial<SessionInput>): void {
+    const now = new Date().toISOString();
+    this._sessions.update((sessions) =>
+      sessions.map((session) =>
+        session.id === id ? { ...session, ...changes, updatedAt: now } : session,
+      ),
+    );
+  }
+
+  remove(id: string): void {
+    this._sessions.update((sessions) => sessions.filter((session) => session.id !== id));
+  }
+
+  /** Cascade delete used by SkillsStore.remove(). */
+  removeForSkill(skillId: string): void {
+    this._sessions.update((sessions) => sessions.filter((session) => session.skillId !== skillId));
+  }
+
+  forSkill(skillId: string): Signal<readonly Session[]> {
+    return computed(() => this.sessions().filter((session) => session.skillId === skillId));
+  }
+}

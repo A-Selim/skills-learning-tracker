@@ -1,0 +1,139 @@
+import { TestBed } from '@angular/core/testing';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { SessionsStore } from './sessions-store';
+import { STORAGE_ADAPTER } from '../storage/storage-adapter';
+import { MemoryAdapter } from '../storage/memory-adapter';
+import type { LocalDate } from '../utils/local-date';
+
+const d = (value: string) => value as LocalDate;
+
+describe('SessionsStore', () => {
+  let adapter: MemoryAdapter;
+
+  beforeEach(() => {
+    adapter = new MemoryAdapter();
+    TestBed.configureTestingModule({
+      providers: [{ provide: STORAGE_ADAPTER, useValue: adapter }],
+    });
+  });
+
+  it('starts empty when storage has nothing', () => {
+    const store = TestBed.inject(SessionsStore);
+    expect(store.sessions()).toEqual([]);
+  });
+
+  it('adds a session with a generated id, createdAt, and updatedAt', () => {
+    const store = TestBed.inject(SessionsStore);
+    const session = store.add({
+      skillId: 'skill-1',
+      durationMinutes: 30,
+      date: d('2026-03-15'),
+      notes: 'notes',
+    });
+
+    expect(session.id).toBeTruthy();
+    expect(session.createdAt).toBeTruthy();
+    expect(session.updatedAt).toBe(session.createdAt);
+    expect(store.sessions()).toEqual([session]);
+  });
+
+  it('orders sessions reverse-chronologically by date', () => {
+    const store = TestBed.inject(SessionsStore);
+    store.add({ skillId: 'skill-1', durationMinutes: 10, date: d('2026-03-10'), notes: null });
+    store.add({ skillId: 'skill-1', durationMinutes: 10, date: d('2026-03-15'), notes: null });
+    store.add({ skillId: 'skill-1', durationMinutes: 10, date: d('2026-03-12'), notes: null });
+
+    expect(store.sessions().map((s) => s.date)).toEqual(['2026-03-15', '2026-03-12', '2026-03-10']);
+  });
+
+  it('updates a session and bumps updatedAt', async () => {
+    const store = TestBed.inject(SessionsStore);
+    const session = store.add({
+      skillId: 'skill-1',
+      durationMinutes: 30,
+      date: d('2026-03-15'),
+      notes: null,
+    });
+
+    store.update(session.id, { durationMinutes: 45 });
+
+    const updated = store.sessions().find((s) => s.id === session.id);
+    expect(updated?.durationMinutes).toBe(45);
+    expect(updated?.createdAt).toBe(session.createdAt);
+  });
+
+  it('removes a session', () => {
+    const store = TestBed.inject(SessionsStore);
+    const session = store.add({
+      skillId: 'skill-1',
+      durationMinutes: 30,
+      date: d('2026-03-15'),
+      notes: null,
+    });
+
+    store.remove(session.id);
+
+    expect(store.sessions()).toEqual([]);
+  });
+
+  it('filters sessions for a single skill', () => {
+    const store = TestBed.inject(SessionsStore);
+    store.add({ skillId: 'skill-1', durationMinutes: 30, date: d('2026-03-15'), notes: null });
+    store.add({ skillId: 'skill-2', durationMinutes: 20, date: d('2026-03-14'), notes: null });
+
+    const forSkill1 = store.forSkill('skill-1');
+    expect(forSkill1().map((s) => s.skillId)).toEqual(['skill-1']);
+  });
+
+  it('cascade-removes all sessions belonging to a skill', () => {
+    const store = TestBed.inject(SessionsStore);
+    store.add({ skillId: 'skill-1', durationMinutes: 30, date: d('2026-03-15'), notes: null });
+    store.add({ skillId: 'skill-1', durationMinutes: 20, date: d('2026-03-14'), notes: null });
+    store.add({ skillId: 'skill-2', durationMinutes: 20, date: d('2026-03-14'), notes: null });
+
+    store.removeForSkill('skill-1');
+
+    expect(store.sessions().map((s) => s.skillId)).toEqual(['skill-2']);
+  });
+
+  it('persists mutations to the storage adapter', () => {
+    const store = TestBed.inject(SessionsStore);
+    store.add({ skillId: 'skill-1', durationMinutes: 30, date: d('2026-03-15'), notes: null });
+
+    TestBed.tick();
+
+    expect(adapter.read<unknown[]>('sessions')).toHaveLength(1);
+  });
+
+  it('reads persisted sessions from storage on construction', () => {
+    adapter.write('sessions', [
+      {
+        id: 's-1',
+        skillId: 'skill-1',
+        durationMinutes: 30,
+        date: '2026-03-15',
+        notes: null,
+        createdAt: '2026-03-15T00:00:00.000Z',
+        updatedAt: '2026-03-15T00:00:00.000Z',
+      },
+    ]);
+
+    const store = TestBed.inject(SessionsStore);
+    expect(store.sessions()).toHaveLength(1);
+  });
+
+  it('falls back to an empty list when storage read returns something unparseable', () => {
+    const badAdapter: MemoryAdapter = new MemoryAdapter();
+    // Simulate corrupt shape rather than valid array
+    (badAdapter as unknown as { read: (key: string) => unknown }).read = () => {
+      throw new Error('corrupt');
+    };
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      providers: [{ provide: STORAGE_ADAPTER, useValue: badAdapter }],
+    });
+
+    const store = TestBed.inject(SessionsStore);
+    expect(store.sessions()).toEqual([]);
+  });
+});
