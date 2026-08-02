@@ -32,11 +32,25 @@ export class SkillsStore {
         // writes to this store's own key; unrelated keys (e.g. the other store's) must
         // not trigger a reload.
         if (event.key !== null && event.key !== this.storage.keyFor(STORAGE_KEY)) return;
-        this._skills.set(this.readWithFallback());
+        this.reload();
       };
       window.addEventListener('storage', onStorage);
       inject(DestroyRef).onDestroy(() => window.removeEventListener('storage', onStorage));
     }
+  }
+
+  /**
+   * Re-reads from the storage adapter. Used after `STORAGE_ADAPTER`'s active backend is
+   * swapped (e.g. by `Auth` on sign-in/sign-out/guest-entry) so this store's in-memory
+   * signal picks up the newly active account's data instead of the previous one's.
+   */
+  reload(): void {
+    this._skills.set(this.readWithFallback());
+  }
+
+  /** Overwrites the store contents with exactly the given skills, ids and all. Used to seed guest/demo data. */
+  replaceAll(skills: readonly Skill[]): void {
+    this._skills.set(skills);
   }
 
   private readWithFallback(): readonly Skill[] {

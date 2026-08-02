@@ -271,4 +271,44 @@ describe('SessionsStore', () => {
     expect(store.sessions()).toHaveLength(1);
     localStorage.clear();
   });
+
+  it('reload() re-reads from whatever the storage adapter currently holds', () => {
+    const store = TestBed.inject(SessionsStore);
+    expect(store.sessions()).toEqual([]);
+
+    adapter.write('sessions', [
+      {
+        id: 's-1',
+        skillId: 'skill-1',
+        durationMinutes: 30,
+        date: '2026-03-15',
+        notes: null,
+        createdAt: '2026-03-15T00:00:00.000Z',
+        updatedAt: '2026-03-15T00:00:00.000Z',
+      },
+    ]);
+    store.reload();
+
+    expect(store.sessions()).toHaveLength(1);
+  });
+
+  it('replaceAll() overwrites the store contents with exactly the given sessions, ids and all', () => {
+    const store = TestBed.inject(SessionsStore);
+    store.add({ skillId: 'skill-1', durationMinutes: 30, date: d('2026-03-15'), notes: null });
+
+    const seeded = [
+      {
+        id: 'seed-1',
+        skillId: 'skill-2',
+        durationMinutes: 45,
+        date: d('2026-03-10'),
+        notes: null,
+        createdAt: '2026-03-10T00:00:00.000Z',
+        updatedAt: '2026-03-10T00:00:00.000Z',
+      },
+    ];
+    store.replaceAll(seeded);
+
+    expect(store.sessions()).toEqual(seeded);
+  });
 });
