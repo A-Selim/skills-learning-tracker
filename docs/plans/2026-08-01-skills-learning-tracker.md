@@ -75,7 +75,7 @@ src/
     _base.scss                      resets, typography defaults, skip-link
   app/
     core/
-      models/       skill.ts  session.ts  account.ts  preferences.ts
+      models/       skill.ts  session.ts  account.ts  preferences.ts (Phase 10, not Phase 1 — see below)
       utils/        local-date.ts  duration.ts  streaks.ts  heatmap.ts  goal-pace.ts
       storage/      storage-adapter.ts  local-storage-adapter.ts  memory-adapter.ts
       services/     auth.ts  skills-store.ts  sessions-store.ts  practice-timer.ts  theme.ts  notify.ts
@@ -292,7 +292,11 @@ This phase is where the spec's real difficulty lives. Getting it right in isolat
 
 **Files:**
 
-- Create: `src/app/core/models/skill.ts`, `session.ts`, `account.ts`, `preferences.ts`
+- Create: `src/app/core/models/skill.ts`, `session.ts`, `account.ts`
+- **Not created here:** `preferences.ts` — no interface for it exists anywhere in this plan and
+  nothing in Phase 1 references it. The first real preference (`ThemePreference`) is defined under
+  Phase 10 (Dark Mode) as part of `core/services/theme.ts`; create `preferences.ts` there, when
+  there's an actual interface to put in it.
 - Create: `src/app/core/utils/local-date.ts` + `local-date.spec.ts`
 - Create: `src/app/core/utils/duration.ts` + `duration.spec.ts`
 - Create: `src/app/core/utils/streaks.ts` + `streaks.spec.ts`
@@ -309,7 +313,12 @@ git checkout main && git pull && git checkout -b phase/01-domain
 
 - [ ] **Step 2: Write the model files**
 
-No tests needed — these are type-only declarations. Create `skill.ts`, `session.ts`, `account.ts`, `preferences.ts` with exactly the interfaces from _Core interfaces_. Add to `skill.ts` the curated palette the spec calls for — the six colors already used by the sample data plus two more for range, each with a name so the picker never relies on color alone:
+No tests needed — these are type-only declarations. Create `skill.ts`, `session.ts`, `account.ts`
+with exactly the interfaces from _Core interfaces_ — `account.ts` gets the `Account` interface and
+`AuthMode` type shown there under `core/services/auth.ts` (data shapes belong in `models/`; Phase 3
+imports them from here when it builds the `Auth` service). Skip `preferences.ts` (see note above).
+Add to `skill.ts` the curated palette the spec calls for — the six colors already used by the sample
+data plus two more for range, each with a name so the picker never relies on color alone:
 
 ```ts
 export interface SkillColorOption {
@@ -720,7 +729,9 @@ This is design challenge #1 — decisions must be documented in the README.
 
 **Branch:** `phase/10-dark-mode`
 
-**Files:** `core/services/theme.ts`, top-bar theme toggle, `index.html` inline script.
+**Files:** `core/models/preferences.ts` (holds `ThemePreference`; deferred here from Phase 1 —
+nothing in Phase 1 used it), `core/services/theme.ts`, top-bar theme toggle, `index.html` inline
+script.
 
 **Requirements:** `system` / `light` / `dark`, persisted; `Theme` sets `data-theme` on `<html>`, which drives both the brand tokens and `color-scheme` (and therefore Material's `light-dark()`); a **tiny inline script in `index.html`'s `<head>`** applies the stored preference before first paint — this is the only way to avoid a flash of the wrong theme; toggle announces its state; audit every component in both modes, especially heatmap levels, progress rings, streak amber, and shadow opacities.
 
