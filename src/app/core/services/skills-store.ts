@@ -1,0 +1,61 @@
+import { Injectable, Signal, computed, effect, inject, signal } from '@angular/core';
+import { STORAGE_ADAPTER } from '../storage/storage-adapter';
+import { SessionsStore } from './sessions-store';
+import type { Skill, SkillInput } from '../models/skill';
+
+const STORAGE_KEY = 'skills';
+
+function loadInitialSkills(read: <T>(key: string) => T | null): readonly Skill[] {
+  try {
+    return read<readonly Skill[]>(STORAGE_KEY) ?? [];
+  } catch (error) {
+    console.error('Failed to load skills from storage, falling back to empty', error);
+    return [];
+  }
+}
+
+@Injectable({ providedIn: 'root' })
+export class SkillsStore {
+  private readonly storage = inject(STORAGE_ADAPTER);
+  private readonly sessionsStore = inject(SessionsStore);
+
+  private readonly _skills = signal<readonly Skill[]>(
+    loadInitialSkills(this.storage.read.bind(this.storage)),
+  );
+
+  readonly skills: Signal<readonly Skill[]> = this._skills.asReadonly();
+
+  constructor() {
+    effect(() => {
+      this.storage.write(STORAGE_KEY, this._skills());
+    });
+
+    if (typeof window !== 'undefined') {
+      window.addEventListener('storage', () => {
+        this._skills.set(this.storage.read<readonly Skill[]>(STORAGE_KEY) ?? []);
+      });
+    }
+  }
+
+  add(input: SkillInput): Skill {
+    const skill: Skill = { ...input, id: crypto.randomUUID(), createdAt: new Date().toISOString() };
+    this._skills.update((skills) => [...skills, skill]);
+    return skill;
+  }
+
+  update(id: string, changes: Partial<SkillInput>): void {
+    this._skills.update((skills) =>
+      skills.map((skill) => (skill.id === id ? { ...skill, ...changes } : skill)),
+    );
+  }
+
+  /** Removes the skill and cascade-deletes its sessions. */
+  remove(id: string): void {
+    this._skills.update((skills) => skills.filter((skill) => skill.id !== id));
+    this.sessionsStore.removeForSkill(id);
+  }
+
+  byId(id: string): Signal<Skill | undefined> {
+    return computed(() => this._skills().find((skill) => skill.id === id));
+  }
+}
