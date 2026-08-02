@@ -1,4 +1,4 @@
-import { Injectable, Signal, computed, effect, inject, signal } from '@angular/core';
+import { DestroyRef, Injectable, Signal, computed, effect, inject, signal } from '@angular/core';
 import { STORAGE_ADAPTER } from '../storage/storage-adapter';
 import type { Session, SessionInput } from '../models/session';
 
@@ -22,7 +22,11 @@ export class SessionsStore {
   );
 
   readonly sessions: Signal<readonly Session[]> = computed(() =>
-    [...this._sessions()].sort((a, b) => b.date.localeCompare(a.date)),
+    // Reverse first so a stable sort resolves same-millisecond createdAt ties as
+    // most-recently-added-first, matching what a user would expect to see.
+    [...this._sessions()]
+      .reverse()
+      .sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt)),
   );
 
   constructor() {
@@ -31,9 +35,11 @@ export class SessionsStore {
     });
 
     if (typeof window !== 'undefined') {
-      window.addEventListener('storage', () => {
+      const onStorage = (): void => {
         this._sessions.set(this.storage.read<readonly Session[]>(STORAGE_KEY) ?? []);
-      });
+      };
+      window.addEventListener('storage', onStorage);
+      inject(DestroyRef).onDestroy(() => window.removeEventListener('storage', onStorage));
     }
   }
 

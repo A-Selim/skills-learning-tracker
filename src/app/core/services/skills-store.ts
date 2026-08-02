@@ -1,4 +1,4 @@
-import { Injectable, Signal, computed, effect, inject, signal } from '@angular/core';
+import { DestroyRef, Injectable, Signal, computed, effect, inject, signal } from '@angular/core';
 import { STORAGE_ADAPTER } from '../storage/storage-adapter';
 import { SessionsStore } from './sessions-store';
 import type { Skill, SkillInput } from '../models/skill';
@@ -31,9 +31,11 @@ export class SkillsStore {
     });
 
     if (typeof window !== 'undefined') {
-      window.addEventListener('storage', () => {
+      const onStorage = (): void => {
         this._skills.set(this.storage.read<readonly Skill[]>(STORAGE_KEY) ?? []);
-      });
+      };
+      window.addEventListener('storage', onStorage);
+      inject(DestroyRef).onDestroy(() => window.removeEventListener('storage', onStorage));
     }
   }
 

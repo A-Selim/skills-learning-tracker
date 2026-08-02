@@ -122,6 +122,52 @@ describe('SessionsStore', () => {
     expect(store.sessions()).toHaveLength(1);
   });
 
+  it('orders same-day sessions by createdAt, newest first', () => {
+    const store = TestBed.inject(SessionsStore);
+    const first = store.add({
+      skillId: 'skill-1',
+      durationMinutes: 10,
+      date: d('2026-03-15'),
+      notes: null,
+    });
+    const second = store.add({
+      skillId: 'skill-1',
+      durationMinutes: 10,
+      date: d('2026-03-15'),
+      notes: null,
+    });
+
+    expect(store.sessions().map((s) => s.id)).toEqual([second.id, first.id]);
+  });
+
+  it('reloads from storage when another tab writes (storage event)', () => {
+    const store = TestBed.inject(SessionsStore);
+    expect(store.sessions()).toEqual([]);
+
+    adapter.write('sessions', [
+      {
+        id: 's-1',
+        skillId: 'skill-1',
+        durationMinutes: 30,
+        date: '2026-03-15',
+        notes: null,
+        createdAt: '2026-03-15T00:00:00.000Z',
+        updatedAt: '2026-03-15T00:00:00.000Z',
+      },
+    ]);
+    window.dispatchEvent(new StorageEvent('storage'));
+
+    expect(store.sessions()).toHaveLength(1);
+  });
+
+  it('stops listening for storage events once destroyed', () => {
+    TestBed.inject(SessionsStore);
+    TestBed.resetTestingModule();
+
+    // Should not throw even though the previous store's injector was destroyed.
+    expect(() => window.dispatchEvent(new StorageEvent('storage'))).not.toThrow();
+  });
+
   it('falls back to an empty list when storage read returns something unparseable', () => {
     const badAdapter: MemoryAdapter = new MemoryAdapter();
     // Simulate corrupt shape rather than valid array

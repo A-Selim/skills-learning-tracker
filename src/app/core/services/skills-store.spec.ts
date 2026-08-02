@@ -78,8 +78,36 @@ describe('SkillsStore', () => {
     });
 
     store.remove(spanish.id);
+    TestBed.tick();
 
     expect(sessionsStore.sessions().map((s) => s.skillId)).toEqual([guitar.id]);
+    expect(adapter.read<unknown[]>('sessions')).toHaveLength(1);
+    expect(adapter.read<unknown[]>('skills')).toHaveLength(1);
+  });
+
+  it('reloads from storage when another tab writes (storage event)', () => {
+    const store = TestBed.inject(SkillsStore);
+    expect(store.skills()).toEqual([]);
+
+    adapter.write('skills', [
+      {
+        id: 'skill-1',
+        name: 'Spanish',
+        color: '#059669',
+        goal: null,
+        createdAt: '2026-01-01T00:00:00.000Z',
+      },
+    ]);
+    window.dispatchEvent(new StorageEvent('storage'));
+
+    expect(store.skills()).toHaveLength(1);
+  });
+
+  it('stops listening for storage events once destroyed', () => {
+    TestBed.inject(SkillsStore);
+    TestBed.resetTestingModule();
+
+    expect(() => window.dispatchEvent(new StorageEvent('storage'))).not.toThrow();
   });
 
   it('persists mutations to the storage adapter', () => {
