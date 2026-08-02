@@ -27,7 +27,10 @@ export class LocalStorageAdapter implements StorageAdapter {
     } catch (error) {
       if (!this.loggedCorruptKeys.has(namespacedKey)) {
         this.loggedCorruptKeys.add(namespacedKey);
-        console.error(`Corrupt localStorage value for "${namespacedKey}", falling back to empty`, error);
+        console.error(
+          `Corrupt localStorage value for "${namespacedKey}", falling back to empty`,
+          error,
+        );
       }
       return null;
     }

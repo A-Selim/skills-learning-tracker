@@ -64,8 +64,18 @@ describe('SkillsStore', () => {
 
     const spanish = store.add({ name: 'Spanish', color: '#059669', goal: null });
     const guitar = store.add({ name: 'Guitar', color: '#8B5CF6', goal: null });
-    sessionsStore.add({ skillId: spanish.id, durationMinutes: 30, date: d('2026-03-15'), notes: null });
-    sessionsStore.add({ skillId: guitar.id, durationMinutes: 20, date: d('2026-03-14'), notes: null });
+    sessionsStore.add({
+      skillId: spanish.id,
+      durationMinutes: 30,
+      date: d('2026-03-15'),
+      notes: null,
+    });
+    sessionsStore.add({
+      skillId: guitar.id,
+      durationMinutes: 20,
+      date: d('2026-03-14'),
+      notes: null,
+    });
 
     store.remove(spanish.id);
 
@@ -83,7 +93,13 @@ describe('SkillsStore', () => {
 
   it('reads persisted skills from storage on construction', () => {
     adapter.write('skills', [
-      { id: 'skill-1', name: 'Spanish', color: '#059669', goal: null, createdAt: '2026-01-01T00:00:00.000Z' },
+      {
+        id: 'skill-1',
+        name: 'Spanish',
+        color: '#059669',
+        goal: null,
+        createdAt: '2026-01-01T00:00:00.000Z',
+      },
     ]);
 
     const store = TestBed.inject(SkillsStore);
