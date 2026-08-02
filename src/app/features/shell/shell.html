@@ -1,7 +1,7 @@
 <div class="shell">
   <app-topbar />
 
-  @if (isGuest() === 'guest' && !bannerDismissed()) {
+  @if (mode() === 'guest' && !bannerDismissed()) {
     <div class="guest-banner" role="status">
       <p>
         You're exploring as a guest — your data won't be saved.

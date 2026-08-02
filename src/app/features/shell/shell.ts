@@ -12,7 +12,7 @@ import { Topbar } from './topbar/topbar';
 export class Shell {
   private readonly auth = inject(Auth);
 
-  readonly isGuest = this.auth.mode;
+  readonly mode = this.auth.mode;
   readonly bannerDismissed = signal(false);
 
   dismissBanner(): void {
