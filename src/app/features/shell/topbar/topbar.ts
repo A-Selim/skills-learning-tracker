@@ -16,7 +16,6 @@ export class Topbar {
   private readonly auth = inject(Auth);
   private readonly router = inject(Router);
 
-  readonly mode = this.auth.mode;
   readonly currentAccount = this.auth.currentAccount;
 
   signOut(): void {

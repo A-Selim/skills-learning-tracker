@@ -1,4 +1,4 @@
-import { CircleUserRound, LogOut } from 'lucide-angular';
+import { CircleUserRound, LayoutDashboard, ListChecks, LogOut } from 'lucide-angular';
 
 /**
  * Central registry of Lucide icons used anywhere in the app. `LucideAngularModule`
@@ -6,4 +6,4 @@ import { CircleUserRound, LogOut } from 'lucide-angular';
  * against whatever was registered here, so every icon the app renders must be added to
  * this list once.
  */
-export const APP_ICONS = { CircleUserRound, LogOut };
+export const APP_ICONS = { CircleUserRound, LayoutDashboard, ListChecks, LogOut };

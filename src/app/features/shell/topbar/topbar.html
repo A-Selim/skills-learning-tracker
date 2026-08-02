@@ -19,6 +19,16 @@
   </button>
 
   <mat-menu #accountMenu="matMenu">
+    <div class="menu-nav-links" role="none">
+      <a mat-menu-item routerLink="/app/dashboard">
+        <i-lucide name="layout-dashboard" [size]="16"></i-lucide>
+        <span>Dashboard</span>
+      </a>
+      <a mat-menu-item routerLink="/app/sessions">
+        <i-lucide name="list-checks" [size]="16"></i-lucide>
+        <span>Sessions</span>
+      </a>
+    </div>
     @if (currentAccount(); as account) {
       <div class="menu-email" role="none">{{ account.email }}</div>
     }

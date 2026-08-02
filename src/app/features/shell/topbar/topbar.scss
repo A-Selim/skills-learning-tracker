@@ -20,7 +20,8 @@
 }
 
 // Mobile keeps the top bar to a single row — patterns.md warns against a heavy nav on
-// small screens, and the dashboard/session links are one tap away regardless.
+// small screens. The same Dashboard/Sessions links are duplicated into the account menu
+// (see .menu-nav-links below) so they stay reachable below the breakpoint.
 nav {
   display: none;
   gap: var(--space-4);
@@ -37,6 +38,14 @@ nav {
     &:hover {
       color: var(--color-text-primary);
     }
+  }
+}
+
+// Mobile-only fallback nav living inside the account menu — hidden once the real nav
+// above takes over at $bp-cards-2col, so the links aren't shown twice.
+.menu-nav-links {
+  @include from($bp-cards-2col) {
+    display: none;
   }
 }
 
