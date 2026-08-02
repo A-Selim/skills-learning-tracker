@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { SessionsStore } from './sessions-store';
 import { STORAGE_ADAPTER } from '../storage/storage-adapter';
 import { MemoryAdapter } from '../storage/memory-adapter';
+import { LocalStorageAdapter } from '../storage/local-storage-adapter';
 import type { LocalDate } from '../utils/local-date';
 
 const d = (value: string) => value as LocalDate;
@@ -155,9 +156,41 @@ describe('SessionsStore', () => {
         updatedAt: '2026-03-15T00:00:00.000Z',
       },
     ]);
-    window.dispatchEvent(new StorageEvent('storage'));
+    window.dispatchEvent(new StorageEvent('storage', { key: 'sessions' }));
 
     expect(store.sessions()).toHaveLength(1);
+  });
+
+  it('ignores storage events for unrelated keys', () => {
+    const store = TestBed.inject(SessionsStore);
+    expect(store.sessions()).toEqual([]);
+
+    adapter.write('sessions', [
+      {
+        id: 's-1',
+        skillId: 'skill-1',
+        durationMinutes: 30,
+        date: '2026-03-15',
+        notes: null,
+        createdAt: '2026-03-15T00:00:00.000Z',
+        updatedAt: '2026-03-15T00:00:00.000Z',
+      },
+    ]);
+    window.dispatchEvent(new StorageEvent('storage', { key: 'skills' }));
+
+    expect(store.sessions()).toEqual([]);
+  });
+
+  it('reconciles on a keyless storage event (full clear)', () => {
+    const store = TestBed.inject(SessionsStore);
+    store.add({ skillId: 'skill-1', durationMinutes: 30, date: d('2026-03-15'), notes: null });
+    TestBed.tick();
+    expect(store.sessions()).toHaveLength(1);
+
+    adapter.clear();
+    window.dispatchEvent(new StorageEvent('storage', { key: null }));
+
+    expect(store.sessions()).toEqual([]);
   });
 
   it('stops listening for storage events once destroyed', () => {
@@ -174,7 +207,7 @@ describe('SessionsStore', () => {
     TestBed.tick();
 
     const writeSpy = vi.spyOn(adapter, 'write');
-    window.dispatchEvent(new StorageEvent('storage'));
+    window.dispatchEvent(new StorageEvent('storage', { key: 'sessions' }));
     TestBed.tick();
 
     expect(writeSpy).not.toHaveBeenCalled();
@@ -193,5 +226,33 @@ describe('SessionsStore', () => {
 
     const store = TestBed.inject(SessionsStore);
     expect(store.sessions()).toEqual([]);
+  });
+
+  it('reconciles via a real localStorage "storage" event using LocalStorageAdapter', () => {
+    localStorage.clear();
+    const localAdapter = new LocalStorageAdapter('acct-1');
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      providers: [{ provide: STORAGE_ADAPTER, useValue: localAdapter }],
+    });
+
+    const store = TestBed.inject(SessionsStore);
+    expect(store.sessions()).toEqual([]);
+
+    localAdapter.write('sessions', [
+      {
+        id: 's-1',
+        skillId: 'skill-1',
+        durationMinutes: 30,
+        date: '2026-03-15',
+        notes: null,
+        createdAt: '2026-03-15T00:00:00.000Z',
+        updatedAt: '2026-03-15T00:00:00.000Z',
+      },
+    ]);
+    window.dispatchEvent(new StorageEvent('storage', { key: 'slt:acct-1:sessions' }));
+
+    expect(store.sessions()).toHaveLength(1);
+    localStorage.clear();
   });
 });

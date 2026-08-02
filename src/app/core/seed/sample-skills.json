@@ -31,7 +31,7 @@
     {
       "id": "skill-5",
       "name": "AI Engineering",
-      "color": "#F97316",
+      "color": "#EA580C",
       "goal": { "type": "total", "targetHours": 200 },
       "createdAt": "2025-12-01T08:00:00Z"
     },

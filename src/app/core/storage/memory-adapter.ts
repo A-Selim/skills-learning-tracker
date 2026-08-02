@@ -24,4 +24,8 @@ export class MemoryAdapter implements StorageAdapter {
   clear(): void {
     this.store.clear();
   }
+
+  keyFor(key: string): string {
+    return key;
+  }
 }

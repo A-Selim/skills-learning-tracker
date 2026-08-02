@@ -5,27 +5,18 @@ import type { Skill, SkillInput } from '../models/skill';
 
 const STORAGE_KEY = 'skills';
 
-function loadInitialSkills(read: <T>(key: string) => T | null): readonly Skill[] {
-  try {
-    return read<readonly Skill[]>(STORAGE_KEY) ?? [];
-  } catch (error) {
-    console.error('Failed to load skills from storage, falling back to empty', error);
-    return [];
-  }
-}
-
 @Injectable({ providedIn: 'root' })
 export class SkillsStore {
   private readonly storage = inject(STORAGE_ADAPTER);
   private readonly sessionsStore = inject(SessionsStore);
+  private hasLoggedCorruption = false;
 
   // Content-based equality: a multi-tab reconcile that reads back identical data must not
   // mark the signal dirty, or the persist effect below would write it straight back out,
   // firing another 'storage' event in the other tab and looping indefinitely.
-  private readonly _skills = signal<readonly Skill[]>(
-    loadInitialSkills(this.storage.read.bind(this.storage)),
-    { equal: (a, b) => JSON.stringify(a) === JSON.stringify(b) },
-  );
+  private readonly _skills = signal<readonly Skill[]>(this.readWithFallback(), {
+    equal: (a, b) => JSON.stringify(a) === JSON.stringify(b),
+  });
 
   readonly skills: Signal<readonly Skill[]> = this._skills.asReadonly();
 
@@ -35,11 +26,28 @@ export class SkillsStore {
     });
 
     if (typeof window !== 'undefined') {
-      const onStorage = (): void => {
-        this._skills.set(this.storage.read<readonly Skill[]>(STORAGE_KEY) ?? []);
+      const onStorage = (event: StorageEvent): void => {
+        // event.key === null signals a full storage clear (or clear() call) rather than a
+        // write to a single key — reconcile in that case too. Otherwise, only react to
+        // writes to this store's own key; unrelated keys (e.g. the other store's) must
+        // not trigger a reload.
+        if (event.key !== null && event.key !== this.storage.keyFor(STORAGE_KEY)) return;
+        this._skills.set(this.readWithFallback());
       };
       window.addEventListener('storage', onStorage);
       inject(DestroyRef).onDestroy(() => window.removeEventListener('storage', onStorage));
+    }
+  }
+
+  private readWithFallback(): readonly Skill[] {
+    try {
+      return this.storage.read<readonly Skill[]>(STORAGE_KEY) ?? [];
+    } catch (error) {
+      if (!this.hasLoggedCorruption) {
+        this.hasLoggedCorruption = true;
+        console.error('Failed to load skills from storage, falling back to empty', error);
+      }
+      return [];
     }
   }
 

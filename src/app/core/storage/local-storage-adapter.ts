@@ -50,4 +50,8 @@ export class LocalStorageAdapter implements StorageAdapter {
       if (storageKey.startsWith(prefix)) localStorage.removeItem(storageKey);
     }
   }
+
+  keyFor(key: string): string {
+    return this.namespacedKey(key);
+  }
 }
