@@ -125,7 +125,7 @@ git commit -m "feat(agents): add self-reviewer subagent"
 
 **Interfaces:**
 - Consumes: an open PR (as left by Task 2's agent, or by `issue-fixer` pushing new commits to it).
-- Produces: a `ReportFindings` call — the orchestrating command reads its `findings` array length to decide whether to spawn `issue-fixer`. Empty array means clean.
+- Produces: a `ReportFindings` call, plus a final text message restating the same findings (or "No findings.") — the orchestrating command reads the agent's final message text, not the `ReportFindings` array, to decide whether to spawn `issue-fixer`. "No findings." means clean.
 
 - [ ] **Step 1: Write the agent file**
 

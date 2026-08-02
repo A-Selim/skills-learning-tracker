@@ -23,7 +23,9 @@ keeping a human checkpoint before merge (per `CLAUDE.md`'s "review the PR, then 
    │
    ├─ 1. phase-implementer   expand phase → TDD → commit (no PR)
    ├─ 2. self-reviewer       self-review working diff → test/build/e2e/format:check → gh pr create
-   ├─ 3. pr-reviewer         independent review of the posted PR → ReportFindings
+   ├─ 3. pr-reviewer         independent review of the posted PR → ReportFindings (findings are
+   │                             also restated in the agent's final message text, since that's
+   │                             what the orchestrating command actually reads)
    └─ 4. issue-fixer         spawned ONLY if step 3 reported findings → fix → push → back to 3
                                 (capped at 3 rounds of 3↔4, then stop regardless of outcome)
    → reports final status to the user: PR ready to merge, or remaining issues after 3 rounds
@@ -48,7 +50,7 @@ Token-saving measures:
 |---|---|---|---|
 | `phase-implementer` | Read, Write, Edit, Bash, Grep, Glob, context7 | `superpowers:subagent-driven-development`, `superpowers:test-driven-development` | Commits on `phase/NN-slug` branch |
 | `self-reviewer` | Read, Edit, Bash, Grep | `code-review:code-review`, `superpowers:verification-before-completion` | Fixes trivial issues, opens PR (`gh pr create --fill --base main`) |
-| `pr-reviewer` | Read, Bash (git/gh read-only), Grep, ReportFindings | `review` skill | Structured findings list (or empty) |
+| `pr-reviewer` | Read, Bash (git/gh read-only), Grep, ReportFindings, Skill | `review` skill | Structured findings list (or empty), via both the `ReportFindings` call and restated in the final message text (the latter is what the orchestrating command reads) |
 | `issue-fixer` | Read, Edit, Bash | `superpowers:receiving-code-review`, `superpowers:verification-before-completion` | Commits + pushes fixes to the PR branch |
 
 ## Orchestrating command (`.claude/commands/run-phase.md`)
