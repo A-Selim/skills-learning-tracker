@@ -54,6 +54,15 @@ ng e2e
 
 Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
 
+## Seed data
+
+The bundled sample data (`src/app/core/seed/sample-skills.json`) covers sessions from
+`2026-02-20` to `2026-03-19` — about 4 weeks, not the ~4 months the data's own README
+implies. Dates are shifted forward at load time so streaks stay live relative to today,
+but the covered span stays the same width. Because of that, the heatmap's default visible
+range is set to the last ~18 weeks rather than 12 months when the dashboard lands, so the
+guest dashboard reads as dense rather than mostly empty.
+
 ## Additional Resources
 
 For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
