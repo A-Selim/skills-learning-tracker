@@ -220,4 +220,49 @@ describe('SkillsStore', () => {
     expect(store.skills()).toHaveLength(1);
     localStorage.clear();
   });
+
+  it('reload() re-reads from whatever the storage adapter currently holds', () => {
+    const store = TestBed.inject(SkillsStore);
+    expect(store.skills()).toEqual([]);
+
+    adapter.write('skills', [
+      {
+        id: 'skill-1',
+        name: 'Spanish',
+        color: '#059669',
+        goal: null,
+        createdAt: '2026-01-01T00:00:00.000Z',
+      },
+    ]);
+    store.reload();
+
+    expect(store.skills()).toHaveLength(1);
+  });
+
+  it('replaceAll() overwrites the store contents with exactly the given skills, preserving ids and createdAt', () => {
+    const store = TestBed.inject(SkillsStore);
+    store.add({ name: 'Guitar', color: '#8B5CF6', goal: null });
+
+    const seeded = [
+      {
+        id: 'seed-1',
+        name: 'Spanish',
+        color: '#059669',
+        goal: null,
+        createdAt: '2026-01-01T00:00:00.000Z',
+      },
+    ];
+    store.replaceAll(seeded);
+
+    expect(store.skills()).toEqual(seeded);
+  });
+
+  it('flush() writes the current signal to storage synchronously, without waiting for the persist effect', () => {
+    const store = TestBed.inject(SkillsStore);
+    store.add({ name: 'Spanish', color: '#059669', goal: null });
+
+    store.flush();
+
+    expect(adapter.read<unknown[]>('skills')).toHaveLength(1);
+  });
 });

@@ -1,0 +1,64 @@
+@use '../../../../styles/mixins' as *;
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  height: var(--topbar-height);
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+  padding-inline: var(--space-4);
+}
+
+.brand {
+  font-family: var(--font-heading);
+  font-weight: var(--font-bold);
+  color: var(--color-accent);
+  text-decoration: none;
+  @include focus-ring;
+}
+
+// Mobile keeps the top bar to a single row — patterns.md warns against a heavy nav on
+// small screens. The same Dashboard/Sessions links are duplicated into the account menu
+// (see .menu-nav-links below) so they stay reachable below the breakpoint.
+nav {
+  display: none;
+  gap: var(--space-4);
+
+  @include from($bp-cards-2col) {
+    display: flex;
+  }
+
+  a {
+    color: var(--color-text-secondary);
+    text-decoration: none;
+    font-weight: var(--font-medium);
+
+    &:hover {
+      color: var(--color-text-primary);
+    }
+  }
+}
+
+// Mobile-only fallback nav living inside the account menu — hidden once the real nav
+// above takes over at $bp-cards-2col, so the links aren't shown twice.
+.menu-nav-links {
+  @include from($bp-cards-2col) {
+    display: none;
+  }
+}
+
+.spacer {
+  flex: 1 1 auto;
+}
+
+.account-trigger {
+  @include tap-target;
+}
+
+.menu-email {
+  padding: var(--space-2) var(--space-4);
+  color: var(--color-text-tertiary);
+  font-size: var(--text-sm);
+}

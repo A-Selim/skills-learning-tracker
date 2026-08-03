@@ -1,0 +1,17 @@
+<div class="shell">
+  <app-topbar />
+
+  @if (mode() === 'guest' && !bannerDismissed()) {
+    <div class="guest-banner" role="status">
+      <p>
+        You're exploring as a guest — your data won't be saved.
+        <a routerLink="/sign-up">Sign up</a> to keep it.
+      </p>
+      <button type="button" (click)="dismissBanner()" aria-label="Dismiss guest banner">
+        &times;
+      </button>
+    </div>
+  }
+
+  <router-outlet />
+</div>

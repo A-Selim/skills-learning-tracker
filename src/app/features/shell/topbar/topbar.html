@@ -1,0 +1,40 @@
+<mat-toolbar class="topbar">
+  <a class="brand" routerLink="/app/dashboard">SkillTrack</a>
+
+  <nav aria-label="Main">
+    <a routerLink="/app/dashboard">Dashboard</a>
+    <a routerLink="/app/sessions">Sessions</a>
+  </nav>
+
+  <span class="spacer"></span>
+
+  <button
+    type="button"
+    class="account-trigger"
+    mat-icon-button
+    [matMenuTriggerFor]="accountMenu"
+    [attr.aria-label]="currentAccount()?.email ?? 'Account menu'"
+  >
+    <i-lucide name="circle-user-round" [size]="24"></i-lucide>
+  </button>
+
+  <mat-menu #accountMenu="matMenu">
+    <div class="menu-nav-links" role="none">
+      <a mat-menu-item routerLink="/app/dashboard">
+        <i-lucide name="layout-dashboard" [size]="16"></i-lucide>
+        <span>Dashboard</span>
+      </a>
+      <a mat-menu-item routerLink="/app/sessions">
+        <i-lucide name="list-checks" [size]="16"></i-lucide>
+        <span>Sessions</span>
+      </a>
+    </div>
+    @if (currentAccount(); as account) {
+      <div class="menu-email" role="none">{{ account.email }}</div>
+    }
+    <button mat-menu-item type="button" (click)="signOut()">
+      <i-lucide name="log-out" [size]="16"></i-lucide>
+      <span>Sign out</span>
+    </button>
+  </mat-menu>
+</mat-toolbar>
